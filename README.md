@@ -114,7 +114,7 @@ Keys / circle of fifths:
   D4 major: +2 sharps
   F4 major: 1 flats
   Bb4 major: 2 flats
-  circle of fifths from C: C G D A E B F# C# G# D# A# F
+  circle of fifths from C: C G D A E B F# Db Ab Eb Bb F
 
 just vs equal (G above C4): equal 392.4383 Hz just, 391.9954 Hz equal
 ```
@@ -156,14 +156,14 @@ examples/
   demo.sml     pitches / scales / chords / keys walkthrough
 test/
   harness.sml  shared assertion harness
-  test.sml     reference-vector suite (81 checks)
+  test.sml     reference-vector suite (100 checks)
   entry.sml / main.sml
 tools/polybuild  Poly/ML build wrapper
 ```
 
 ## Tests
 
-81 deterministic checks against standard music-theory reference vectors:
+100 deterministic checks against standard music-theory reference vectors:
 `parseNote`/`noteName` round-trips (including double-flats and negative
 octaves), MIDI conversion (`C4 = 60`, `A4 = 69`, full `0..127` round-trip),
 equal-tempered frequencies (`A4 = 440`, `A5 = 880`, `C4 ≈ 261.6256`,

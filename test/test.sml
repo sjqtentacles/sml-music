@@ -42,6 +42,11 @@ struct
       val () = checkBool "parse empty -> NONE" (true, not (isSome (M.parseNote "")))
       val () = checkBool "parse no octave -> NONE" (true, not (isSome (M.parseNote "C")))
       val () = checkBool "parse trailing junk -> NONE" (true, not (isSome (M.parseNote "C4x")))
+      fun parsesToNone s = not (isSome (M.parseNote s)) handle _ => false
+      val () = check "parse huge octave -> NONE, not Overflow"
+                 (List.all parsesToNone ["C9999999999", "C-9999999999", "C999999999", "C1000"])
+      val () = checkString "three-digit octave still parses" ("C-999", M.noteName (mustParse "C-999"))
+      val () = checkString "leading zeros still parse" ("C4", M.noteName (mustParse "C0004"))
 
       val () = section "MIDI conversion"
       val () = checkInt "toMidi C4 = 60" (60, M.toMidi c4)
@@ -99,6 +104,32 @@ struct
       val () = checkStringList "D harmonic minor = D E F G A Bb C#"
                  (["D","E","F","G","A","Bb","C#"],
                   classes (M.scale (mustParse "D4") M.HarmonicMinor))
+      fun scaleOf s st = names (M.scale (mustParse s) st)
+      val () = checkStringList "Bb major pentatonic keeps its root"
+                 (["Bb4","C5","D5","F5","G5"], scaleOf "Bb4" M.MajorPentatonic)
+      val () = checkStringList "Eb minor pentatonic in flats"
+                 (["Eb4","Gb4","Ab4","Bb4","Db5"], scaleOf "Eb4" M.MinorPentatonic)
+      val () = checkStringList "C# major pentatonic by letters"
+                 (["C#4","D#4","E#4","G#4","A#4"], scaleOf "C#4" M.MajorPentatonic)
+      val () = checkStringList "Bb whole tone in flats"
+                 (["Bb4","C5","D5","E5","Gb5","Ab5"], scaleOf "Bb4" M.WholeTone)
+      val () = checkStringList "Cb chromatic keeps its root"
+                 (["Cb4","C4","Db4","D4","Eb4","E4","F4","Gb4","G4","Ab4","A4","Bb4"],
+                  scaleOf "Cb4" M.Chromatic)
+      val () = checkStringList "E# chromatic keeps its root"
+                 (["E#4","F#4","G4","G#4","A4","A#4","B4","C5","C#5","D5","D#5","E5"],
+                  scaleOf "E#4" M.Chromatic)
+      val () = check "every scale starts on the given root, with unchanged pitches"
+                 (List.all (fn r =>
+                    List.all (fn (st, offs) =>
+                      let val s = M.scale (mustParse r) st
+                      in M.noteName (List.hd s) = r
+                         andalso midis s = List.map (fn n => M.toMidi (mustParse r) + n) offs
+                      end)
+                      [ (M.MajorPentatonic, [0,2,4,7,9]), (M.MinorPentatonic, [0,3,5,7,10])
+                      , (M.WholeTone, [0,2,4,6,8,10])
+                      , (M.Chromatic, List.tabulate (12, fn i => i)) ])
+                    ["C4","Bb3","B#3","Fb4","Dbb0","F##2","Cb-1"])
       val () = checkStringList "C dorian = C D Eb F G A Bb"
                  (["C","D","Eb","F","G","A","Bb"], classes (M.scale c4 M.Dorian))
       val () = checkStringList "C major pentatonic = C D E G A"
@@ -160,10 +191,33 @@ struct
                  M.pitchClassName (M.relativeMinor c4))
       val () = checkString "relative major of A minor = C" ("C",
                  M.pitchClassName (M.relativeMajor a4))
+      val () = checkStringList "relative minors are a third below by letter"
+                 (["Bb3","A3","D#4","Ab3"],
+                  names (List.map (M.relativeMinor o mustParse) ["Db4","C4","F#4","Cb4"]))
+      val () = checkStringList "relative majors are a third above by letter"
+                 (["Eb4","E4","Db5","D4"],
+                  names (List.map (M.relativeMajor o mustParse) ["C4","C#4","Bb4","B3"]))
+      val () = checkInt "C minor has the signature of Eb major" (~3,
+                 M.keySignature (M.relativeMajor c4))
       val () = checkInt "circle of fifths has 12" (12, List.length (M.circleOfFifths c4))
       val () = checkIntList "circle of fifths pitch classes"
                  ([0,7,2,9,4,11,6,1,8,3,10,5],
                   List.map M.pitchClass (M.circleOfFifths c4))
+      fun circle s = M.circleOfFifths (mustParse s)
+      val () = checkStringList "circle from C is spelled by key"
+                 (["C","G","D","A","E","B","F#","Db","Ab","Eb","Bb","F"], classes (circle "C4"))
+      val () = checkStringList "circle from Bb keeps its root"
+                 (["Bb","F","C","G","D","A","E","B","F#","Db","Ab","Eb"], classes (circle "Bb4"))
+      val () = checkStringList "circle from Cb"
+                 (["Cb","Gb","Db","Ab","Eb","Bb","F","C","G","D","A","E"], classes (circle "Cb4"))
+      val () = checkStringList "circle from C#"
+                 (["C#","Ab","Eb","Bb","F","C","G","D","A","E","B","F#"], classes (circle "C#4"))
+      val () = check "circle rises by 7 semitones from the root"
+                 (List.all (fn r => midis (circle r)
+                              = List.tabulate (12, fn i => M.toMidi (mustParse r) + 7 * i))
+                           ["C4","Bb4","Cb4","B#3","Gb2","Dbb0","G##5"])
+      val () = checkIntList "circle signatures climb by one, then wrap"
+                 ([0,1,2,3,4,5,6,~5,~4,~3,~2,~1], List.map M.keySignature (circle "C4"))
     in
       Harness.run ()
     end
