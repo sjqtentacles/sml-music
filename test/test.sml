@@ -218,6 +218,7 @@ struct
                            ["C4","Bb4","Cb4","B#3","Gb2","Dbb0","G##5"])
       val () = checkIntList "circle signatures climb by one, then wrap"
                  ([0,1,2,3,4,5,6,~5,~4,~3,~2,~1], List.map M.keySignature (circle "C4"))
+      val () = ExtTests.runAll ()
     in
       Harness.run ()
     end
